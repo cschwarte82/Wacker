@@ -600,9 +600,9 @@ function vTests(s){
   h+=ps.map(p=>{const v=s.results?.[p.id]?.[t.k];return `<div class="prow"><div class="pn">${esc(p.name)}</div><input class="num" inputmode="decimal" autocomplete="off" value="${fnum(v)}" placeholder="–" aria-label="${esc(p.name)}" oninput="A.setVal('${p.id}',this)"><span class="u">${esc(t.u)}</span>${t.timer?`<button class="btn sm" title="Gestoppte Zeit übernehmen" onclick="A.take('${p.id}',this)">⏱</button>`:''}</div>`;}).join('');
   return h;
 }
-// V117: Nach einem Spiel nur Kinder bewerten, die eingesetzt wurden (Spielminuten, Einsatzzeitraum, Aktion oder Tor).
+// V117: Nach einem Spiel nur Kinder bewerten, die eingesetzt wurden = Spielminuten > 0 (Christian 07.12.2026: das reicht als Kriterium).
 // Ohne erfasste Einsätze (Spiel ohne Live-Erfassung) bleiben alle Kinder wählbar. Schon bewertete Kinder bleiben immer sichtbar.
-function playedIn(lv,pid){return((lv.mins||{})[pid]||0)>0||!!(lv.periods&&lv.periods[pid])||((lv.plus||{})[pid]||0)>0||((lv.minus||{})[pid]||0)>0||(lv.goals||[]).some(g=>g.p===pid||g.a===pid);}
+function playedIn(lv,pid){return((lv.mins||{})[pid]||0)>0;}
 function rateInfo(s){
   const all=plist();if(!s||s.type!=='game'||!s.live)return{ps:all,hid:0,filt:false};
   const lv=s.live;if(!all.some(p=>playedIn(lv,p.id)))return{ps:all,hid:0,filt:false};
