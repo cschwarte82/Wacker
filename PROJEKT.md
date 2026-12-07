@@ -1,4 +1,4 @@
-# TrainerRadar – Projektübersicht (Stand: Version 117, 07.12.2026)
+# TrainerRadar – Projektübersicht (Stand: Version 118, 07.12.2026)
 
 Diese Datei ist das Gedächtnis des Projekts. Sie fasst zusammen, was gebaut wurde und warum.
 **Maßgeblich ist immer der Code im Repository** – bei Widersprüchen gilt der Code, nicht diese Datei.
@@ -108,6 +108,7 @@ Diese Datei ist das Gedächtnis des Projekts. Sie fasst zusammen, was gebaut wur
 - **V88:** Zweites Schild rechts oben `.pbadge.r` „★Kürzel“ = stärkste Position (Christians Wunsch); beide gelb, wenn gleich.
 - **V116:** Neue TW-Kategorie `anb` „Gut angeboten / freigelaufen“ / „Nicht angeboten / versteckt“ (ACT_G): ACT_MAP frei 1, ACT_MAP_M mut .5 – gerechnet wie Feld-`lauf`; ACT2FOCUS lauf. Christian 13.11.2026 bewusst gegen „Gut herausgelaufen zählt auch für Freilaufen“ (fachlich anderes, kein Minus, rückwirkend). Torwart jetzt 6 Plus / 7 Minus wie Feldspieler.
 - **V117:** Spielbewertung zeigt nur eingesetzte Kinder (Christian 07.12.2026): `rateInfo(s)`/`playedIn(lv,pid)` = nur Spielminuten > 0 (Christian: reicht als Kriterium). Schon bewertete Kinder (Wert oder Notiz) bleiben sichtbar, nichts wird gelöscht. Spiel ohne Live oder ganz ohne erfasste Einsätze (z. B. nur Trainer-Bewertung vor dem Zusammenlegen) → alle Kinder. Link „X ohne Einsatz trotzdem zeigen“ (`S.rateAll` = Sitzungs-Kennung, nicht gespeichert). Achtung: Sitzungen haben kein Feld `id`, Kennung ist der Schlüssel in `S.sessions`.
+- **V118:** Spielzeit-Einteilung (`fmtPicker`, `A.cfgFmt`/`A.liveFmt`) mit −5/−1/+1/+5, Minuten pro Abschnitt 1–60 (vorher nur 5er-Schritte, min. 5). Anlass: Hallenturniere mit 8 oder 12 Minuten (Christian 07.12.2026).
 - **V115:** Import-Abgleich: `oppEq` mit `editDist` (Damerau, ≤1 bei kurzen/≤2 bei Namen ≥6 Zeichen), `matchCand`; nicht eindeutig → Sitzung erst einzeln übernommen + `PEND`, danach `matchAsk()`-Fenster mit ★-Vorschlag (zeitlich nächstes Spiel via live.t0/created), `A.matchPick` legt zusammen (Christian 12.11.2026). `sameMatch` entfernt.
 - **V114:** Import: `sameMatch` (gleicher Tag + gleicher Gegner via `oppKey`, sonst je Seite nur ein Spiel am Tag; nicht beide live) → `mergeMatch`: Live-Daten aus der Live-Erfassung, `mergeRatings` mittelt Spielbewertungen. Für Ablauf Helfer live + Trainer/Co-Trainer nur Spielbewertung (Christian 12.11.2026).
 - **V113:** `A.rate` merkt überschriebene Mittelwerte in `s.avgOrig[pid][k]`; `rbAvg` zeigt dann „↺ Ø x,5“, `A.rateAvg` stellt ihn wieder her.
