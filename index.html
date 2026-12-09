@@ -322,7 +322,7 @@ const TESTS=[
  {k:'tw_abwurf',n:'TW: Abwurf/Abstoß',u:'/10',max:10,lower:false,area:'torwart',hint:'10 Versuche (5 Abwürfe, 5 Abstöße) in eine 5×5-m-Zielzone an der Mittellinie bzw. zum Mitspieler. Treffer zählen.'}
 ];
 const TEST=Object.fromEntries(TESTS.map(t=>[t.k,t]));
-const GK_RATINGS=[{k:'tw_reak',n:'Reaktion',s:'Reaktion'},{k:'tw_fang',n:'Fangen / Ballsicherheit',s:'Fangen'},{k:'tw_stell',n:'Stellungsspiel',s:'Stellung'},{k:'tw_raus',n:'Herauslaufen / Mut',s:'Herauslaufen'},{k:'tw_eroeff',n:'Abwurf / Spieleröffnung',s:'Abwurf'},{k:'tw_komm',n:'Kommandos / Kommunikation',s:'Kommandos'}];
+const GK_RATINGS=[{k:'tw_reak',n:'Reaktion',s:'Reaktion'},{k:'tw_fang',n:'Fangen / Ballsicherheit',s:'Fangen'},{k:'tw_stell',n:'Stellungsspiel',s:'Stellung'},{k:'tw_raus',n:'Herauslaufen / Mut',s:'Herauslaufen / Mut'},{k:'tw_eroeff',n:'Abwurf / Spieleröffnung',s:'Abwurf'},{k:'tw_komm',n:'Kommandos / Kommunikation',s:'Kommandos'}];
 const ATH_RATINGS=[{k:'schnell',n:'Schnelligkeit',app:['tempo']},{k:'dyn',n:'Dynamik / Antritt',app:['gewandt','kraft']},{k:'ausd',n:'Ausdauer',app:['ausdauer']}];
 const RATINGS=[{k:'spielv',n:'Spielverständnis'},{k:'frei',n:'Freilaufen / Anbieten'},{k:'zweik',n:'Zweikampf\u00ADverhalten'},{k:'pass',n:'Passspiel'},{k:'dribb',n:'Dribbling'},{k:'ueber',n:'Übersicht'},{k:'mut',n:'Mut'},{k:'komm',n:'Kommunikation'},{k:'abschluss',n:'Abschluss / Torschuss'}];
 // Stärkenprofil-Netz seit V103: sechs Fußball-Achsen nach den DFB-Säulen (Christian 11.11.2026). Tempo/Gewandtheit/Sprungkraft/Ausdauer bleiben als interne Bereiche (Tests, Aufstellung).
@@ -337,7 +337,7 @@ const MOODS=['😟','🙁','😐','🙂','😄'];
 const DEFAULT_TESTS=['sprint10','slalom','dribbel','pass_r','pass_l'];
 const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const LSKEY='u10-leistungsprofil-v1';
-const APP_VERSION='120';
+const APP_VERSION='121';
 
 // ---------- Helfer ----------
 const $=s=>document.querySelector(s);
@@ -1318,6 +1318,7 @@ function vStrength(){
 
 // ---------- Was ist neu, Einstellungen, Anleitung, Profil-PDF ----------
 const CHANGELOG=[
+ {v:121,items:['<b>Torwart-Netz:</b> Die Achsen im Torwart-Netz heißen jetzt auch „Herauslaufen / Mut“ und „Kommandos“, ebenso in Spielerprofil-PDF und Saison-Rückblick.']},
  {v:120,items:['<b>Torwart: Mut gehört jetzt zum Herauslaufen.</b> In der Torwart-Einschätzung heißen die Bereiche jetzt „Herauslaufen / Mut“ und „Kommandos / Kommunikation“. Live zählt „Nicht rausgekommen / weggedreht“ jetzt auf Herauslaufen/Mut statt auf Kommandos, „Gut herausgelaufen“ nur noch auf Herauslaufen. Deine gespeicherten Daten bleiben erhalten: Alte Live-Aktionen werden automatisch neu zugeordnet, bisherige Einschätzungen „Herauslaufen“ und „Kommandos“ bleiben in ihrem Bereich.']},
  {v:119,items:['<b>Neuer Test „Passen aufdrehen“</b> (Technik): Wie viele Pässe schafft ein Kind in 30 Sekunden im Wechsel nach links und rechts gegen eine Bande? Mit eingebautem 30-Sekunden-Countdown, der am Ende piept. Zu finden unter „+ Testtag“ bei Technik.']},
  {v:118,items:['<b>Spielzeit minutengenau:</b> Die Minuten pro Abschnitt lassen sich jetzt auch in 1er-Schritten einstellen (−1/+1 neben −5/+5), z. B. 8 oder 12 Minuten beim Hallenturnier.']},
@@ -1615,7 +1616,7 @@ function mergeTeams(src,dst){
 }
 
 // ---------- Saison-Rückblick für Kinder (persönlich, motivierend, ohne Vergleich mit anderen) ----------
-const GK_SHORT={tw_reak:'TW Reaktion',tw_fang:'TW Fangen',tw_stell:'TW Stellungsspiel',tw_raus:'TW Herauslaufen',tw_eroeff:'TW Spieleröffnung',tw_komm:'TW Kommandos'},KID_SHORT={tw_reak:'Reaktion im Tor',tw_fang:'Fangen',tw_stell:'Stellungsspiel im Tor',tw_raus:'Herauslaufen',tw_eroeff:'Abwurf & Aufbau',tw_komm:'Kommandos im Tor',spielv:'Spielverständnis',frei:'Freilaufen',zweik:'Zweikampf',pass:'Passspiel',dribb:'Dribbling',ueber:'Übersicht',mut:'Mut',komm:'Kommunikation',abschluss:'Torschuss',schnell:'Schnelligkeit',dyn:'Antritt',ausd:'Ausdauer'};
+const GK_SHORT={tw_reak:'TW Reaktion',tw_fang:'TW Fangen',tw_stell:'TW Stellungsspiel',tw_raus:'TW Herauslaufen / Mut',tw_eroeff:'TW Spieleröffnung',tw_komm:'TW Kommandos'},KID_SHORT={tw_reak:'Reaktion im Tor',tw_fang:'Fangen',tw_stell:'Stellungsspiel im Tor',tw_raus:'Herauslaufen & Mut',tw_eroeff:'Abwurf & Aufbau',tw_komm:'Kommandos im Tor',spielv:'Spielverständnis',frei:'Freilaufen',zweik:'Zweikampf',pass:'Passspiel',dribb:'Dribbling',ueber:'Übersicht',mut:'Mut',komm:'Kommunikation',abschluss:'Torschuss',schnell:'Schnelligkeit',dyn:'Antritt',ausd:'Ausdauer'};
 function kidSeasonName(arch,ds){if(arch)return arch.name;if(!ds.length)return'';const[y,m]=ds[0].split('-').map(Number);const y1=m>=7?y:y-1;return `Saison ${y1}/${String(y1+1).slice(2)}`;}
 function kidGameName(s){const t=(s.title||'').trim();return !t||t==='Spiel'?'Spiel am '+fdate(s.date):t;}
 function kidTestTxt(t,d){const a=fnum(Math.abs(Math.round(d*100)/100));if(t.u==='s')return `${a} s schneller`;if(t.u==='cm')return `${a} cm weiter`;if(t.u==='/10')return `${a} Treffer mehr`;return `${a} ${t.u} mehr`;}
