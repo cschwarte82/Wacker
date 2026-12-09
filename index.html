@@ -322,7 +322,7 @@ const TESTS=[
  {k:'tw_abwurf',n:'TW: Abwurf/Abstoß',u:'/10',max:10,lower:false,area:'torwart',hint:'10 Versuche (5 Abwürfe, 5 Abstöße) in eine 5×5-m-Zielzone an der Mittellinie bzw. zum Mitspieler. Treffer zählen.'}
 ];
 const TEST=Object.fromEntries(TESTS.map(t=>[t.k,t]));
-const GK_RATINGS=[{k:'tw_reak',n:'Reaktion',s:'Reaktion'},{k:'tw_fang',n:'Fangen / Ballsicherheit',s:'Fangen'},{k:'tw_stell',n:'Stellungsspiel',s:'Stellung'},{k:'tw_raus',n:'Herauslaufen / Mut',s:'Herauslaufen'},{k:'tw_eroeff',n:'Abwurf / Spieleröffnung',s:'Abwurf'},{k:'tw_komm',n:'Kommandos / Kommunikation',s:'Kommandos'}];
+const GK_RATINGS=[{k:'tw_reak',n:'Reaktion',s:'Reaktion'},{k:'tw_fang',n:'Fangen / Ballsicherheit',s:'Fangen'},{k:'tw_stell',n:'Stellungsspiel',s:'Stellung'},{k:'tw_raus',n:'Herauslaufen / Mut',s:'Herauslaufen / Mut'},{k:'tw_eroeff',n:'Abwurf / Spieleröffnung',s:'Abwurf'},{k:'tw_komm',n:'Kommandos / Kommunikation',s:'Kommandos'}];
 const ATH_RATINGS=[{k:'schnell',n:'Schnelligkeit',app:['tempo']},{k:'dyn',n:'Dynamik / Antritt',app:['gewandt','kraft']},{k:'ausd',n:'Ausdauer',app:['ausdauer']}];
 const RATINGS=[{k:'spielv',n:'Spielverständnis'},{k:'frei',n:'Freilaufen / Anbieten'},{k:'zweik',n:'Zweikampf\u00ADverhalten'},{k:'pass',n:'Passspiel'},{k:'dribb',n:'Dribbling'},{k:'ueber',n:'Übersicht'},{k:'mut',n:'Mut'},{k:'komm',n:'Kommunikation'},{k:'abschluss',n:'Abschluss / Torschuss'}];
 // Stärkenprofil-Netz seit V103: sechs Fußball-Achsen nach den DFB-Säulen (Christian 11.11.2026). Tempo/Gewandtheit/Sprungkraft/Ausdauer bleiben als interne Bereiche (Tests, Aufstellung).
@@ -337,7 +337,7 @@ const MOODS=['😟','🙁','😐','🙂','😄'];
 const DEFAULT_TESTS=['sprint10','slalom','dribbel','pass_r','pass_l'];
 const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const LSKEY='u10-leistungsprofil-v1';
-const APP_VERSION='120';
+const APP_VERSION='121';
 
 // ---------- Helfer ----------
 const $=s=>document.querySelector(s);
@@ -723,7 +723,7 @@ function vPlayer(){
   const grows=GK_RATINGS.map(r=>{const pts=ss.map(s=>s.ratings?.[pid]?.[r.k]).filter(isNum);if(!pts.length)return'';return `<div class="trow"><div class="t2">${esc(r.n)}</div>${spark(trendPts(ss,s=>s.ratings?.[pid]?.[r.k]),false,1,5)}<div class="val">${pts[pts.length-1]}<small>/5</small></div></div>`;}).join('');
   // Eigenes Torwart-Netz: Torwart-Aktionen aus dem Live-Spiel bewegen die Form genau wie beim Feld-Netz (Christian 11.11.2026)
   const gkC=[],gkP=[];GK_RATINGS.forEach(r=>{const c='r:'+r.k,s2=sessionsWith(c);const po=srcVal(c,pid,s2,'pot');let fo=srcVal(c,pid,s2,'form');if(!isNum(fo)&&isNum(po))fo=po;gkC.push(isNum(fo)?fo:null);gkP.push(isNum(po)?po:null);});const gkHas=gkC.some(isNum);
-  if(grows||gkHas){const g=latestVal('a:torwart',pid,ss.slice().reverse());const ov=(overallAll([{...p,id:pid}])[pid]||{}).tw;h+=`<div class="card"><div class="lbl">🧤 Torwart${isNum(ov)?` <small>Wert ${fnum(r1(ov))} / 5 wie im Kader</small>`:''}</div>${gkHas?`${radar(gkC,gkP,GK_RATINGS)}<div class="legend"><span><i></i>Form (${formWeeks()} Wo.)</span><span><i class="lp"></i>Potenzial (Saison)</span><span><i class="lm"></i>3 = Mitte</span></div><div class="sub" style="margin-bottom:6px">Wie das Stärkenprofil, nur mit den Torwart-Bereichen: Torwart-Aktionen aus dem Live-Spiel (z. B. „Starke Parade“, „Sicher gefangen“) bewegen die Form. „Gut herausgelaufen“ und „Nicht rausgekommen / weggedreht“ bewegen Herauslaufen/Mut.</div>`:''}${isNum(g)&&isNum(ov)&&r1(g)!==r1(ov)?`<div class="sub" style="margin:-2px 0 6px">Deine letzten Torwart-Einschätzungen allein ergeben ${fnum(r1(g))}. Der Wert ${fnum(r1(ov))} rechnet wie im Kader und in der Aufstellung mit „Mix“: Trainer + App (Torwart-Aktionen aus Live-Spielen), Potenzial (ganze Saison) + Form (letzte Wochen).</div>`:''}${grows}</div>`;}
+  if(grows||gkHas){const g=latestVal('a:torwart',pid,ss.slice().reverse());const ov=(overallAll([{...p,id:pid}])[pid]||{}).tw;h+=`<div class="card"><div class="lbl">🧤 Torwart${isNum(ov)?` <small>Wert ${fnum(r1(ov))} / 5 wie im Kader</small>`:''}</div>${gkHas?`${radar(gkC,gkP,GK_RATINGS)}<div class="legend"><span><i></i>Form (${formWeeks()} Wo.)</span><span><i class="lp"></i>Potenzial (Saison)</span><span><i class="lm"></i>3 = Mitte</span></div><div class="sub" style="margin-bottom:6px">Wie das Stärkenprofil, nur mit den Torwart-Bereichen: Torwart-Aktionen aus dem Live-Spiel (z. B. „Starke Parade“, „Sicher gefangen“) bewegen die Form. „Gut herausgelaufen“ und „Nicht rausgekommen / weggedreht“ bewegen Herauslaufen/Mut. In diese Achse zählt außerdem der Mut des Kindes (Einschätzung und Live) zur Hälfte mit.</div>`:''}${isNum(g)&&isNum(ov)&&r1(g)!==r1(ov)?`<div class="sub" style="margin:-2px 0 6px">Deine letzten Torwart-Einschätzungen allein ergeben ${fnum(r1(g))}. Der Wert ${fnum(r1(ov))} rechnet wie im Kader und in der Aufstellung mit „Mix“: Trainer + App (Torwart-Aktionen aus Live-Spielen), Potenzial (ganze Saison) + Form (letzte Wochen).</div>`:''}${grows}</div>`;}
   const ms=ss.filter(s=>isNum(s.mood?.[pid]));
   if(ms.length)h+=`<div class="card"><div class="lbl">Spaß am Fußball <small>Selbstauskunft</small></div><div class="moodhist">${ms.map(s=>`<span>${MOODS[s.mood[pid]-1]||''}<small>${fdate(s.date).slice(0,5)}</small></span>`).join('')}</div></div>`;
   {const rows=[...RATINGS,...ATH_RATINGS].map(r=>{const c='r:'+r.k,ss2=sessionsWith(c);const po=srcVal(c,pid,ss2,'pot'),fo=srcVal(c,pid,ss2,'form');if(!isNum(po)&&!isNum(fo))return'';const d=isNum(po)&&isNum(fo)?fo-po:0;
@@ -938,8 +938,11 @@ function liveVal(cat,pid,ss,per){
   return den?num/den:b.v;}
 // „Trainer“: nur deine Einschätzungen (plus Live-Aktionen), keine Testmessungen. Test-Bereiche werden auf deine Athletik-/Dribbling-/Pass-/TW-Einschätzung abgebildet.
 const TR_AREA={tempo:['schnell'],gewandt:['dyn'],kraft:['dyn'],ausdauer:['ausd'],technik:['dribb','pass'],torwart:GK_RATINGS.map(r=>r.k)};
+// Torwart „Herauslaufen / Mut“: hat das Kind einen Herauslaufen-Wert, zählt sein allgemeiner Mut zur Hälfte mit (Christian 09.12.2026)
+const rausMut=(v,m)=>isNum(v)&&isNum(m)?(v+m)/2:v;
 function trainerVal(cat,pid,ss,per){const[t,k]=cat.split(':');
-  if(t==='a'&&TR_AREA[k]){const vs=TR_AREA[k].map(x=>liveVal('r:'+x,pid,sessionsWith('r:'+x),per)).filter(isNum);return vs.length?avg(vs):null;}
+  if(t==='a'&&TR_AREA[k]){const vs=TR_AREA[k].map(x=>trainerVal('r:'+x,pid,sessionsWith('r:'+x),per)).filter(isNum);return vs.length?avg(vs):null;}
+  if(cat==='r:tw_raus')return rausMut(liveVal(cat,pid,ss,per),liveVal('r:mut',pid,sessionsWith('r:mut'),per));
   return liveVal(cat,pid,ss,per);}
 // ---------- Potenzial & Form (Werte aus „Mix“, seit V83) ----------
 // Potenzial = Trainereinschätzungen + Messwerte (Bestwert) als Mittelwert, dazu jeder abgeschlossene Form-Block (Länge = Form-Wochen, ab Saisonstart)
@@ -985,7 +988,8 @@ function pfCalc(cat,pid){const C=calcCache();C.pf=C.pf||{};const ck=cat+'|'+pid;
     const Gw=G.filter(x=>x.d>=fs0).map(x=>x.v);const fStart=Gw.length?mix2(avg([...Ef,...Gw]),Tf):fAnch; // Spielbewertung = weitere Stimme neben den Einschätzungen, verdrängt Test/Einschätzung nicht (Christian 11.11.2026)
     const L=ks.length?pfLive(liveAggR(pid,fs0,''),ks):{p:0,m:0,n:0};
     const form=L.n||Gw.length||(isNum(Tf)&&Tf!==T)?pfAnch(isNum(fStart)?fStart:3,L):pot;
-    res={pot,form,base,blocks:bl.length};}
+    res={pot,form,base,blocks:bl.length};
+    if(cat==='r:tw_raus'){const m=pfCalc('r:mut',pid);res.pot=rausMut(res.pot,m.pot);res.form=rausMut(res.form,m.form);}}
   return C.pf[ck]=res;}
 // Wert je Kategorie nach gewählter Quelle: Trainer (Einschätzung + Live-Aktionen als Zusatzbewertungen), App (Live-Aktionen + Tests) oder Mix (Mittelwert).
 function srcVal(cat,pid,ss,per){per=per||perMode();const C=calcCache(),std=!ss||ss===C.sw[cat];ss=ss||sessionsWith(cat);const ck=cat+'|'+pid+'|'+per;if(std&&ck in C.sv)return C.sv[ck];const v=srcVal0(cat,pid,ss,per);if(std)C.sv[ck]=v;return v;}
@@ -1318,6 +1322,7 @@ function vStrength(){
 
 // ---------- Was ist neu, Einstellungen, Anleitung, Profil-PDF ----------
 const CHANGELOG=[
+ {v:121,items:['<b>Torwart-Netz: Herauslaufen / Mut.</b> Die Achse heißt jetzt auch im Netz „Herauslaufen / Mut“, Kommandos steht einzeln. In diese Achse zählt jetzt zur Hälfte der Mut des Kindes mit (deine Mut-Einschätzungen und Live-Aktionen wie gewonnene Zweikämpfe oder „versteckt“). Das gilt nur für Kinder mit Torwart-Werten und wirkt auch auf den Torwart-Wert in Kader und Aufstellung. Netz und Werte können sich deshalb etwas verschieben.']},
  {v:120,items:['<b>Torwart: Mut gehört jetzt zum Herauslaufen.</b> In der Torwart-Einschätzung heißen die Bereiche jetzt „Herauslaufen / Mut“ und „Kommandos / Kommunikation“. Live zählt „Nicht rausgekommen / weggedreht“ jetzt auf Herauslaufen/Mut statt auf Kommandos, „Gut herausgelaufen“ nur noch auf Herauslaufen. Deine gespeicherten Daten bleiben erhalten: Alte Live-Aktionen werden automatisch neu zugeordnet, bisherige Einschätzungen „Herauslaufen“ und „Kommandos“ bleiben in ihrem Bereich.']},
  {v:119,items:['<b>Neuer Test „Passen aufdrehen“</b> (Technik): Wie viele Pässe schafft ein Kind in 30 Sekunden im Wechsel nach links und rechts gegen eine Bande? Mit eingebautem 30-Sekunden-Countdown, der am Ende piept. Zu finden unter „+ Testtag“ bei Technik.']},
  {v:118,items:['<b>Spielzeit minutengenau:</b> Die Minuten pro Abschnitt lassen sich jetzt auch in 1er-Schritten einstellen (−1/+1 neben −5/+5), z. B. 8 oder 12 Minuten beim Hallenturnier.']},
@@ -1615,7 +1620,7 @@ function mergeTeams(src,dst){
 }
 
 // ---------- Saison-Rückblick für Kinder (persönlich, motivierend, ohne Vergleich mit anderen) ----------
-const GK_SHORT={tw_reak:'TW Reaktion',tw_fang:'TW Fangen',tw_stell:'TW Stellungsspiel',tw_raus:'TW Herauslaufen',tw_eroeff:'TW Spieleröffnung',tw_komm:'TW Kommandos'},KID_SHORT={tw_reak:'Reaktion im Tor',tw_fang:'Fangen',tw_stell:'Stellungsspiel im Tor',tw_raus:'Herauslaufen',tw_eroeff:'Abwurf & Aufbau',tw_komm:'Kommandos im Tor',spielv:'Spielverständnis',frei:'Freilaufen',zweik:'Zweikampf',pass:'Passspiel',dribb:'Dribbling',ueber:'Übersicht',mut:'Mut',komm:'Kommunikation',abschluss:'Torschuss',schnell:'Schnelligkeit',dyn:'Antritt',ausd:'Ausdauer'};
+const GK_SHORT={tw_reak:'TW Reaktion',tw_fang:'TW Fangen',tw_stell:'TW Stellungsspiel',tw_raus:'TW Herauslaufen / Mut',tw_eroeff:'TW Spieleröffnung',tw_komm:'TW Kommandos'},KID_SHORT={tw_reak:'Reaktion im Tor',tw_fang:'Fangen',tw_stell:'Stellungsspiel im Tor',tw_raus:'Herauslaufen & Mut',tw_eroeff:'Abwurf & Aufbau',tw_komm:'Kommandos im Tor',spielv:'Spielverständnis',frei:'Freilaufen',zweik:'Zweikampf',pass:'Passspiel',dribb:'Dribbling',ueber:'Übersicht',mut:'Mut',komm:'Kommunikation',abschluss:'Torschuss',schnell:'Schnelligkeit',dyn:'Antritt',ausd:'Ausdauer'};
 function kidSeasonName(arch,ds){if(arch)return arch.name;if(!ds.length)return'';const[y,m]=ds[0].split('-').map(Number);const y1=m>=7?y:y-1;return `Saison ${y1}/${String(y1+1).slice(2)}`;}
 function kidGameName(s){const t=(s.title||'').trim();return !t||t==='Spiel'?'Spiel am '+fdate(s.date):t;}
 function kidTestTxt(t,d){const a=fnum(Math.abs(Math.round(d*100)/100));if(t.u==='s')return `${a} s schneller`;if(t.u==='cm')return `${a} cm weiter`;if(t.u==='/10')return `${a} Treffer mehr`;return `${a} ${t.u} mehr`;}
