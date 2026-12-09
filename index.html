@@ -337,7 +337,7 @@ const MOODS=['😟','🙁','😐','🙂','😄'];
 const DEFAULT_TESTS=['sprint10','slalom','dribbel','pass_r','pass_l'];
 const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const LSKEY='u10-leistungsprofil-v1';
-const APP_VERSION='121';
+const APP_VERSION='122';
 
 // ---------- Helfer ----------
 const $=s=>document.querySelector(s);
@@ -379,6 +379,17 @@ function saveLocal(){
 function saveDoc(col,id,data){if(S.archView){toast('Archiv: nur ansehen – erst zurück zur aktuellen Saison.');return;}S[col][id]=data;META.lastChange=Date.now();saveLocal();}
 async function removeDoc(col,id){if(S.archView){toast('Archiv: nur ansehen – erst zurück zur aktuellen Saison.');return;}delete S[col][id];META.lastChange=Date.now();saveLocal();}
 function loadTeam(){DV++;S.archView=null;const t=TEAMS[CUR];t.players=t.players||{};t.sessions=t.sessions||{};S.players=t.players;S.sessions=t.sessions;S.live=t.live||null;S.liveSel=null;S.lu=t.lu||{n:6,form:'2-3-1',mode:'stark',keeper:null,absent:{},manual:null};S.lu.absent=S.lu.absent||{};S.luSel=null;S.luCache=null;S.cfg=t.cfg||{minShare:50};}
+// V122: Bis V119 hieß tw_komm „Kommandos / Mut“, tw_raus „Herauslaufen / 1 gegen 1“. Alte TW-Bewertungen (vor dem 09.12.2026) werden einmalig
+// umgerechnet: Herauslaufen / Mut = Schnitt aus altem Herauslaufen und altem Kommandos/Mut, Kommandos bleibt leer (war nicht getrennt bewertet).
+// Originale in s.twOld[pid] – so wird nichts doppelt gerechnet, auch wenn eine alte Sicherung den Wert erneut einspielt (Christian 09.12.2026).
+const TW_MIG_DAY='2026-12-09';
+function twOldSess(s){return s&&s.ratings&&(s.date?s.date<TW_MIG_DAY:(s.created||0)<Date.parse(TW_MIG_DAY));}
+function migrateTWSess(s){if(!twOldSess(s))return 0;let n=0;
+  for(const[pid,r]of Object.entries(s.ratings)){if(!r||!isNum(r.tw_komm))continue;s.twOld=s.twOld||{};
+    if(!s.twOld[pid]){s.twOld[pid]={raus:isNum(r.tw_raus)?r.tw_raus:null,komm:r.tw_komm};r.tw_raus=isNum(r.tw_raus)?(r.tw_raus+r.tw_komm)/2:r.tw_komm;n++;}
+    delete r.tw_komm;const ao=s.avgOrig&&s.avgOrig[pid];if(ao){delete ao.tw_komm;delete ao.tw_raus;}}
+  return n;}
+function migrateTW(){let n=0;for(const t of Object.values(TEAMS)){Object.values(t.sessions||{}).forEach(s=>n+=migrateTWSess(s));(t.archive||[]).forEach(a=>Object.values(a.sessions||{}).forEach(s=>n+=migrateTWSess(s)));}return n;}
 function loadLocal(){
   try{const d=JSON.parse(localStorage.getItem(LSKEY2)||'null');if(d&&d.teams){TEAMS=d.teams;CUR=d.current;}}catch(e){}
   if(!Object.keys(TEAMS).length){
@@ -386,6 +397,7 @@ function loadLocal(){
     const id=uid('t');TEAMS[id]={name:'U10',players:(old&&old.players)||{},sessions:(old&&old.sessions)||{},created:Date.now()};CUR=id;
   }
   if(!TEAMS[CUR])CUR=Object.keys(TEAMS)[0];
+  migrateTW();
   loadTeam();
   try{const m=JSON.parse(localStorage.getItem(METAKEY)||'null');if(m)META=Object.assign(META,m);}catch(e){}
   if(!META.dev)META.dev=uid('d');
@@ -460,7 +472,7 @@ function importData(txt){PEND=[];
   }else merge(TEAMS[CUR],d);
   // Neues Gerät: leere Start-Mannschaft durch die eingelesene ersetzen
   {const c=TEAMS[CUR],tg=d.current&&TEAMS[d.current]?d.current:null;if(tg&&tg!==CUR&&c&&!Object.keys(c.players||{}).length&&!Object.keys(c.sessions||{}).length&&!(c.archive||[]).length){delete TEAMS[CUR];CUR=tg;}}
-  loadTeam();META.lastChange=Date.now();saveLocal();render(true);
+  migrateTW();loadTeam();META.lastChange=Date.now();saveLocal();render(true);
   PEND=PEND.filter(x=>x.t===TEAMS[CUR]);if(PEND.length)setTimeout(()=>matchAsk(),900);
   toast(`${nt?nt+(nt===1?' Mannschaft, ':' Mannschaften, '):''}${np} Spieler und ${ns} Bewertungen übernommen${na?` · ${na} archivierte Saison${na===1?'':'s'}`:''}${ngr?` · ${ngr} doppelt erfasste${ngr===1?'s':''} Spiel${ngr===1?'':'e'} zusammengelegt (pro Kind zählt die genauere Erfassung)`:''}${nf?` · bei ${nf} Kind${nf===1?'':'ern'} fehlende Angaben (Fuß/Spielweise/Positionstreue) ergänzt`:''}${nar?` · ${nar} ältere Bewertung${nar===1?'':'en'} gehör${nar===1?'t':'en'} zu einer abgeschlossenen Saison und ${nar===1?'wurde':'wurden'} übersprungen`:''}`);return true;
 }
@@ -1322,6 +1334,7 @@ function vStrength(){
 
 // ---------- Was ist neu, Einstellungen, Anleitung, Profil-PDF ----------
 const CHANGELOG=[
+ {v:122,items:['<b>Alte Torwart-Bewertungen umgerechnet:</b> Bis V119 hieß der Bereich „Kommandos / Mut“. Diese alten Bewertungen zählen jetzt für „Herauslaufen / Mut“ (gemittelt mit dem alten Herauslaufen-Wert). Kommandos ist bei alten Bewertungen leer und füllt sich mit deinen neuen Einschätzungen. Auch alte Sicherungen werden beim Einlesen so umgerechnet.']},
  {v:121,items:['<b>Torwart-Netz: Herauslaufen / Mut.</b> Die Achse heißt jetzt auch im Netz „Herauslaufen / Mut“, Kommandos steht einzeln. In diese Achse zählt jetzt zur Hälfte der Mut des Kindes mit (deine Mut-Einschätzungen und Live-Aktionen wie gewonnene Zweikämpfe oder „versteckt“). Das gilt nur für Kinder mit Torwart-Werten und wirkt auch auf den Torwart-Wert in Kader und Aufstellung. Netz und Werte können sich deshalb etwas verschieben.']},
  {v:120,items:['<b>Torwart: Mut gehört jetzt zum Herauslaufen.</b> In der Torwart-Einschätzung heißen die Bereiche jetzt „Herauslaufen / Mut“ und „Kommandos / Kommunikation“. Live zählt „Nicht rausgekommen / weggedreht“ jetzt auf Herauslaufen/Mut statt auf Kommandos, „Gut herausgelaufen“ nur noch auf Herauslaufen. Deine gespeicherten Daten bleiben erhalten: Alte Live-Aktionen werden automatisch neu zugeordnet, bisherige Einschätzungen „Herauslaufen“ und „Kommandos“ bleiben in ihrem Bereich.']},
  {v:119,items:['<b>Neuer Test „Passen aufdrehen“</b> (Technik): Wie viele Pässe schafft ein Kind in 30 Sekunden im Wechsel nach links und rechts gegen eine Bande? Mit eingebautem 30-Sekunden-Countdown, der am Ende piept. Zu finden unter „+ Testtag“ bei Technik.']},
