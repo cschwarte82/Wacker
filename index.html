@@ -340,7 +340,7 @@ const MOODS=['😟','🙁','😐','🙂','😄'];
 const DEFAULT_TESTS=['sprint10','slalom','dribbel','pass_r','pass_l'];
 const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const LSKEY='u10-leistungsprofil-v1';
-const APP_VERSION='125';
+const APP_VERSION='126';
 
 // ---------- Helfer ----------
 const $=s=>document.querySelector(s);
@@ -487,18 +487,28 @@ function footCard(){return `${DONATE_URL?`<div class="card" style="text-align:ce
 }
 
 // ---------- Auswertung ----------
-// Eine Umrechnung für alle Tests (seit V125): Treffer von 10 zählen direkt (0 = 1, 5 = 3, 10 = 5), alles andere (Zeiten, Weiten, Anzahlen)
-// gegen alle Messungen der Saison (alle Testtage, alle Kinder): gleiche Zeit = gleiche Note, echte Verbesserung wird sichtbar (Christian 11.11.2026)
+// Eine Umrechnung für alle Tests: Treffer von 10 zählen direkt (0 = 1, 5 = 3, 10 = 5), alles andere (Zeiten, Weiten, Anzahlen)
+// gegen alle Messungen der Saison (alle Testtage, alle Kinder): gleiche Zeit = gleiche Note, echte Verbesserung wird sichtbar (Christian 11.11.2026).
+// Seit V126 ist die 3 die mittlere Messung (Median) statt des Durchschnitts, ein Ausreißer verschiebt sie nicht. Jede Messung zählt ab dem ersten Test (Christian 23.12.2026).
+// Ein Punkt Abstand = Streuung der mittleren Hälfte, gemischt mit einer üblichen Streuung (Anteil der Mitte, zählt wie SPREAD_BUF Messungen),
+// damit bei wenigen oder fast gleichen Werten kleine Unterschiede nicht zu großen Notensprüngen werden.
+const SPREAD={s:.06,cm:.1,Bahnen:.1,'Pässe':.2,Kontakte:.6},SPREAD_BUF=2;
+function testStat(k){const C=calcCache();C.ts=C.ts||{};if(C.ts[k])return C.ts[k];
+  const v=[];Object.values(S.sessions||{}).forEach(x=>{if(x.type==='game')return;Object.values(x.results||{}).forEach(r=>{if(r&&isNum(r[k]))v.push(r[k]);});});
+  v.sort((a,b)=>a-b);const n=v.length;if(!n)return C.ts[k]={n:0};
+  const q=p=>{const i=p*(n-1),f=Math.floor(i);return v[f]+(i-f)*((f+1<n?v[f+1]:v[f])-v[f]);};
+  const m=q(.5),usual=(SPREAD[TEST[k].u]||.1)*(TEST[k].u==='s'?m||1:Math.max(5,m));
+  return C.ts[k]={n,m,d:(n*(q(.75)-q(.25))/1.35+SPREAD_BUF*usual)/(n+SPREAD_BUF)};}
 function testNote(k,v){
   const t=TEST[k]; if(!t||!isNum(v))return null;
   if(t.max)return 1+Math.max(0,Math.min(t.max,v))/t.max*4;
-  const C=calcCache();C.ts=C.ts||{};let st=C.ts[k];
-  if(!st){const vals=[];Object.values(S.sessions||{}).forEach(x=>{if(x.type==='game')return;Object.values(x.results||{}).forEach(r=>{if(r&&isNum(r[k]))vals.push(r[k]);});});
-    const m=vals.length?avg(vals):0;st=C.ts[k]={n:vals.length,m,sd:vals.length?Math.sqrt(avg(vals.map(x=>(x-m)**2))):0};}
-  if(st.n<3||st.sd===0)return 3;
-  let z=(v-st.m)/st.sd; if(t.lower)z=-z;
-  return Math.max(1,Math.min(5,3+z));
+  const st=testStat(k);if(!st.n)return 3;
+  const z=(v-st.m)/st.d;
+  return Math.max(1,Math.min(5,3+(t.lower?-z:z)));
 }
+// Was bedeutet die 3 bei diesem Test?
+function threeTxt(k,kurz){const t=TEST[k];if(t.max)return `3 = ${fnum(t.max/2)} von ${t.max}`;const st=testStat(k);if(!st.n)return'';
+  return `3 = ${fnum(Math.round(st.m*100)/100)} ${t.u}${kurz?'':` (Mitte eurer Mannschaft${st.n<5?`, bisher ${st.n} Messung${st.n===1?'':'en'}`:''})`}`;}
 function testScore(s,k,pid){return testNote(k,s.results?.[pid]?.[k]);}
 // Note aus mehreren Tests: je Test der Bestwert der Saison (ohne since) bzw. der letzte Wert (ab since, sonst der letzte ältere), dann der Schnitt
 function testAvg(ks,pid,since){const v=ks.map(k=>{const all=slist().filter(s=>s.type!=='game'&&isNum(s.results?.[pid]?.[k]));if(!all.length)return null;
@@ -520,7 +530,7 @@ function statsLine(s,t){
   const ps=plist(); const vals=ps.map(p=>s.results?.[p.id]?.[t.k]).filter(isNum);
   if(!vals.length)return `0 von ${ps.length} erfasst`;
   const best=t.lower?Math.min(...vals):Math.max(...vals);
-  return `${vals.length} von ${ps.length} erfasst · Schnitt ${fnum(Math.round(avg(vals)*100)/100)} ${esc(t.u)} · bester Wert ${fnum(best)}`;
+  return `${vals.length} von ${ps.length} erfasst · Schnitt ${fnum(Math.round(avg(vals)*100)/100)} ${esc(t.u)} · bester Wert ${fnum(best)}<br>Note: ${esc(threeTxt(t.k))}`;
 }
 
 // ---------- Grafiken ----------
@@ -742,9 +752,9 @@ function vPlayer(){
     const pts=ss.map(s=>s.results?.[pid]?.[t.k]).filter(isNum); if(!pts.length)return'';
     const last=pts[pts.length-1],first=pts[0]; let delta='';
     if(pts.length>1){const d=Math.round((last-first)*100)/100;const better=t.lower?d<0:d>0;delta=` · seit Start <span class="${d===0?'':better?'good':'bad'}">${d>0?'+':''}${fnum(d)}</span>`;}
-    return `<div class="trow"><div><div class="t2">${esc(t.n)}</div><div class="sub">${pts.length}× gemessen${delta}</div></div>${spark(pts,t.lower)}<div class="val">${fnum(last)}<small> ${esc(t.u)}</small></div></div>`;
+    return `<div class="trow"><div><div class="t2">${esc(t.n)}</div><div class="sub">${pts.length}× gemessen${delta}</div><div class="sub">Note ${fnum(r1(testNote(t.k,last)))} (${esc(threeTxt(t.k,1))})</div></div>${spark(pts,t.lower)}<div class="val">${fnum(last)}<small> ${esc(t.u)}</small></div></div>`;
   }).join('');
-  h+=`<div class="card"><div class="lbl">Entwicklung der Messwerte <small>Linie nach oben = besser</small></div>${rows||'<div class="sub">Noch keine Messwerte.</div>'}</div>`;
+  h+=`<div class="card"><div class="lbl">Entwicklung der Messwerte <small>Linie nach oben = besser</small></div>${rows?rows+'<div class="sub" style="margin-top:6px">Note der letzten Messung, in Klammern das Ergebnis für eine 3: bei Treffern von 10 fest, sonst die Mitte eurer Mannschaft in dieser Saison.</div>':'<div class="sub">Noch keine Messwerte.</div>'}</div>`;
   const rrows=[...RATINGS,...ATH_RATINGS].map(r=>{const pts=ss.map(s=>s.ratings?.[pid]?.[r.k]).filter(isNum);if(!pts.length)return'';return `<div class="trow"><div class="t2">${esc(r.n)}</div>${spark(trendPts(ss,s=>s.ratings?.[pid]?.[r.k]),false,1,5)}<div class="val">${pts[pts.length-1]}<small>/5</small></div></div>`;}).join('');
   if(rrows)h+=`<div class="card"><div class="lbl">Trainer-Einschätzung</div>${rrows}</div>`;
   const grows=GK_RATINGS.map(r=>{const pts=ss.map(s=>s.ratings?.[pid]?.[r.k]).filter(isNum);if(!pts.length)return'';return `<div class="trow"><div class="t2">${esc(r.n)}</div>${spark(trendPts(ss,s=>s.ratings?.[pid]?.[r.k]),false,1,5)}<div class="val">${pts[pts.length-1]}<small>/5</small></div></div>`;}).join('');
@@ -841,7 +851,7 @@ function vRank(){
     rows=ps.map(p=>({p,v:s?catVal(s,R.cat,p.id):srcVal(R.cat,p.id,ss)}));
     if(!s){note='';}else note=(type==='t'?'Pro Kind zählt die jeweils letzte Messung – so fehlt niemand, der beim letzten Testtag krank war.':'Einschätzungen: Schnitt der letzten 3 Bewertungen je Kind (Testtage, Spiele und Einschätzungen).');
     if(!s&&useSrc&&srcMode()!=='trainer')note='';
-    else if(type==='a')note+=(note?' ':'')+'3 = mittel. Treffer von 10 zählen direkt, Zeiten, Weiten und Anzahlen gegen alle Messungen der Saison.';
+    else if(type==='a')note+=(note?' ':'')+'3 = mittel. Treffer von 10 zählen direkt, bei Zeiten, Weiten und Anzahlen ist die 3 die mittlere Messung eurer Mannschaft in dieser Saison.';
     if(s&&useSrc&&srcMode()!=='trainer')note='Bei einer einzelnen Bewertung zählen immer die Trainerwerte.';
   }else{
     const asc=ss.slice().reverse();
@@ -1147,7 +1157,7 @@ function vLineupInner(){
   h+=`<button class="btn pri" style="width:100%;margin:10px 0 0" onclick="A.liveFromLineup()">▶ Live mit dieser Aufstellung</button>`;
   const est=filled.filter(k=>fitOf(cur[k],k).cov<.5).map(k=>esc(S.players[cur[k]].name));
   if(est.length)h+=`<div class="banner">Gestrichelt = wenig Daten, Wert teilweise geschätzt: ${est.join(', ')}. Fehlende Bereiche zählen mit dem Mannschaftsschnitt.</div>`;
-  tail+=`<details class="card"><summary>So rechnet die App</summary>${Object.values(PROF).map(P=>`<div class="wt"><b>${P.n}:</b> ${Object.entries(P.w).map(([c,w])=>`${catName(c)} ${Math.round(w*100)} %`).join(', ')}</div>`).join('')}<div class="wt">Mitte und außen werden getrennt bewertet (Halbpositionen zählen als Mitte, im Sturm nur die einzige Spitze). Fuß-Bonus außen: starker Fuß (oder „beide“) +0,15, schwacher Fuß anteilig nach den Pass- und Schusstests links/rechts; Halbpositionen die Hälfte. Spielweise (Kader): offensiv = Sturm +0,2 / Abwehr −0,2, defensiv umgekehrt, ausgewogen = Mittelfeld +0,1. Positionstreue: gering = Abwehr −0,3 / Mittelfeld −0,1, hoch = Abwehr +0,1 / Mittelfeld +0,05. Tests mit Treffern von 10 zählen direkt (5 von 10 = 3, 10 von 10 = 5), Zeiten, Weiten und Anzahlen relativ zu allen Messungen der Saison (3 = Schnitt), deine Einschätzung direkt (1–5). Werte bleiben immer zwischen 1 und 5. Messwerte: Potenzial = bester Wert der Saison je Test, Form = letzter Wert (gibt es keinen neuen Test, zählt der letzte ältere, dazu die aktuellen Live-Aktionen). Deine Einschätzungen zählen genau so, wie du sie eingetragen hast. Hat ein Kind noch gar keinen Wert (z. B. bei allen Testtagen gefehlt), zählt dort der Mannschaftsschnitt – Fehlen ist so weder Vor- noch Nachteil. Bei „Trainer“ zählt jede Live-Aktion als Zusatzbewertung: Plus wie eine 5, Minus wie eine 1, 4 Aktionen = 1 Bewertung, Live höchstens die Hälfte des Werts. „App“ nimmt die Werte aus „Trainer vs. App“. „Mix“ (Standard): Potenzial = Mittelwert aus deinen Einschätzungen und den Messwerten (Bestwert); jeder abgeschlossene Form-Block (je Form-Wochen ab Saisonstart, mindestens 4 Aktionen) zählt dort wie eine weitere Einschätzung. Form = das Potenzial, durch die Live-Aktionen der letzten Form-Wochen bestätigt, hochgeschoben oder nach unten korrigiert (Plus wie eine 5, Minus wie eine 1, Potenzial zählt doppelt); ohne Aktionen ist Form = Potenzial. Athletik: Potenzial = bester Test, Form = letzter Test. Zeitraum „Mix“ = Mittelwert aus Potenzial und Form.</div></details>`;
+  tail+=`<details class="card"><summary>So rechnet die App</summary>${Object.values(PROF).map(P=>`<div class="wt"><b>${P.n}:</b> ${Object.entries(P.w).map(([c,w])=>`${catName(c)} ${Math.round(w*100)} %`).join(', ')}</div>`).join('')}<div class="wt">Mitte und außen werden getrennt bewertet (Halbpositionen zählen als Mitte, im Sturm nur die einzige Spitze). Fuß-Bonus außen: starker Fuß (oder „beide“) +0,15, schwacher Fuß anteilig nach den Pass- und Schusstests links/rechts; Halbpositionen die Hälfte. Spielweise (Kader): offensiv = Sturm +0,2 / Abwehr −0,2, defensiv umgekehrt, ausgewogen = Mittelfeld +0,1. Positionstreue: gering = Abwehr −0,3 / Mittelfeld −0,1, hoch = Abwehr +0,1 / Mittelfeld +0,05. Tests mit Treffern von 10 zählen direkt (5 von 10 = 3, 10 von 10 = 5), bei Zeiten, Weiten und Anzahlen ist die 3 die mittlere aller Messungen eurer Mannschaft in dieser Saison (einzelne Ausreißer verschieben sie nicht, jede Messung zählt ab dem ersten Test), deine Einschätzung direkt (1–5). Werte bleiben immer zwischen 1 und 5. Messwerte: Potenzial = bester Wert der Saison je Test, Form = letzter Wert (gibt es keinen neuen Test, zählt der letzte ältere, dazu die aktuellen Live-Aktionen). Deine Einschätzungen zählen genau so, wie du sie eingetragen hast. Hat ein Kind noch gar keinen Wert (z. B. bei allen Testtagen gefehlt), zählt dort der Mannschaftsschnitt – Fehlen ist so weder Vor- noch Nachteil. Bei „Trainer“ zählt jede Live-Aktion als Zusatzbewertung: Plus wie eine 5, Minus wie eine 1, 4 Aktionen = 1 Bewertung, Live höchstens die Hälfte des Werts. „App“ nimmt die Werte aus „Trainer vs. App“. „Mix“ (Standard): Potenzial = Mittelwert aus deinen Einschätzungen und den Messwerten (Bestwert); jeder abgeschlossene Form-Block (je Form-Wochen ab Saisonstart, mindestens 4 Aktionen) zählt dort wie eine weitere Einschätzung. Form = das Potenzial, durch die Live-Aktionen der letzten Form-Wochen bestätigt, hochgeschoben oder nach unten korrigiert (Plus wie eine 5, Minus wie eine 1, Potenzial zählt doppelt); ohne Aktionen ist Form = Potenzial. Athletik: Potenzial = bester Test, Form = letzter Test. Zeitraum „Mix“ = Mittelwert aus Potenzial und Form.</div></details>`;
   return h+tail;
 }
 // Aufstellung rechnet immer mit Mix/Mix (wie die Gesamtstärke im Kader)
@@ -1508,6 +1518,7 @@ function vStrength(){
 
 // ---------- Was ist neu, Einstellungen, Anleitung, Profil-PDF ----------
 const CHANGELOG=[
+ {v:126,items:['<b>Testnoten gerechter:</b> Bei Zeiten, Weiten und Anzahlen (z. B. Sprint, Sprung, Jonglieren) steht die 3 jetzt für die Mitte eurer Mannschaft statt für den Durchschnitt. Ein einzelnes Kind mit sehr vielen Kontakten drückt die anderen nicht mehr nach unten. Jede Messung zählt ab dem ersten Test. Treffer von 10 zählen wie bisher direkt (5 von 10 = 3).','<b>Was bedeutet die 3?</b> Beim Messen und im Profil unter „Entwicklung der Messwerte“ steht jetzt bei jedem Test, welches Ergebnis gerade einer 3 entspricht, im Profil dazu die Note des Kindes. Deine Messwerte bleiben unverändert, die Noten können sich etwas verschieben.']},
  {v:125,items:['<b>Netz: Passspiel und Dribbling getrennt.</b> Aus „Technik“ sind zwei Achsen geworden, das Stärkenprofil hat jetzt sieben: Passspiel, Dribbling, Abschluss, Spiel-IQ, Zweikampf, Athletik und Mentalität. Ballannahme und „Passen aufdrehen“ zählen zum Passspiel, Dribbel-Slalom und Jonglieren zum Dribbling.','<b>Tests einheitlich umgerechnet:</b> Treffer von 10 zählen überall gleich (5 von 10 = 3), in Potenzial und Form zählt jeder Test einzeln statt ganzer Testtage. Netz und Tabelle zeigen bei der Athletik jetzt dieselben Werte. Netz und Positionswerte können sich dadurch leicht verschieben, deine Eingaben bleiben unverändert.','<b>Leere Bereiche fallen weg:</b> Fehlt ein Wert, sieht das im Netz nicht mehr wie eine 0 aus. Darunter steht, was noch fehlt. Der gepunktete Ring heißt jetzt richtig „3 = mittel“.','<b>Torwart:</b> „Gut angeboten“ und „Nicht angeboten“ zählen halb für die Spieleröffnung, die Achse „Abwurf“ heißt jetzt „Spieleröffnung“.','<b>Mut:</b> „Super Dribbling“ zählt zusätzlich halb auf Mut.','<b>Saison-Rückblick:</b> Das Netz zeigt dieselben Achsen wie das Profil, bei Torhütern dazu „Torwart“.','<b>Trainingsschwerpunkte:</b> „Abspiel verpasst“, „Großchance vergeben“, „Nicht rausgekommen“ und Vorlagen zählen jetzt mit. Neu sind die Schwerpunkte Übersicht, Ballannahme und Athletik.']},
  {v:124,items:['<b>Halbe Schritte bei Einschätzungen:</b> Tippe denselben Knopf ein zweites Mal, dann wird aus der 3 eine 3½ (der Knopf zeigt „3½“). Ein dritter Tipp löscht den Wert wieder. Das gilt für Trainereinschätzung, Athletik, Torwart und Spielbewertung. Alle bisherigen Bewertungen bleiben gültig, die App rechnet mit 3,5 ganz normal weiter.']},
  {v:123,items:['<b>Entwicklungsziele aus den Schwächen:</b> Im Profil unter 🎯 Entwicklungsziele schlägt die App jetzt passende Ziele vor – aus den schwächsten eigenen Bereichen des Kindes (Einschätzungen, Tests, Live-Aktionen, schwacher Fuß; bei Torhütern auch ein Torwart-Ziel). Mit „+ Ziel“ übernimmst du einzelne, „✨ Automatisch festlegen“ setzt bis zu zwei Ziele auf einmal.','<b>Übungen für zu Hause als PDF:</b> Neuer Knopf „📄 Übungen für zu Hause“: ein Übungsplan fürs Kind mit je drei Übungen pro Ziel, die es allein mit Ball, Wand und ein paar Flaschen machen kann – mit Tipp und Feldern für eigene Rekorde. Die Übungen stammen u. a. aus dem DFB-Heimtraining und Kinder-Ballschulen.']},
